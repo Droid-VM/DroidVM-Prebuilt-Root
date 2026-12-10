@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<title>Xhee2KVM</title>
+</head>
+<body>
+
+<div class="i18n" data-lang="en">
+    <section>
+        <h2>Why it's needed</h2>
+        <p>On an XRING O1 phone the highest privilege level of the CPU belongs to Xiaomi's own hypervisor, XHEE, and Android's kernel is started one level below it. Linux KVM needs that level for itself, so it never starts, and the phone has no <code>/dev/kvm</code>.</p>
+        <p>XHEE can run virtual machines for Android, but only through calls of its own that nothing on the phone uses.</p>
+    </section>
+    <section>
+        <h2>What it does</h2>
+        <p>The module creates <code>/dev/kvm</code> and answers KVM's requests by making XHEE's calls, so the VM runs on the real hardware virtualization of the chip while crosvm believes it is talking to KVM.</p>
+        <table>
+            <tr><th>Memory</th><td>is locked in place when the VM starts, on huge pages whenever the phone has them to give, and cannot grow, shrink or be reclaimed until it stops. A memory balloon may be switched on but hands nothing back to the phone</td></tr>
+            <tr><th>CPUs</th><td>at most 10 per VM, and with 10 every core of the phone runs one. Each gets a core of its own while there are enough: the six middle cores first, then the two prime cores. With CPU pinning the VM runs on the cores DroidVM picks, the prime cores among them, and is told how fast each is. The two little cores are the last to be used: the phone's own devices interrupt them. Each virtual CPU runs at the speed of its core</td></tr>
+            <tr><th>Graphics</th><td>the simple framebuffer and the plain virtio-gpu display work. OpenGL (VirGL) works with any guest. Vulkan, and OpenGL 3.2 on top of it, work in a guest that has the DroidVM guest additions, DroidVM's guest Mesa and the Vulkan layer that comes with this module's source. Native Context and GfxStream do not: they are built for Adreno</td></tr>
+            <tr><th>An idle VM</th><td>costs a few percent of a core per virtual CPU. XHEE does not say when a guest is waiting, so the module works it out from the processor's activity counters; a guest it cannot read that way keeps its cores busy instead</td></tr>
+            <tr><th>Performance counters</th><td>a VM whose PMU switch is on gets the processor's own counters: counting is exact, sampling works up to about 4000 samples a second. Such a VM costs more while it is idle</td></tr>
+            <tr><th>Devices</th><td>the devices DroidVM gives a VM on KVM work here: disks, network, sound, keyboard and pointer, motion sensors, the battery, shared folders, the USB controller. A guest cannot choose which of its CPUs takes a device's interrupts; the module picks one that is cheap to disturb. Virtio devices may sit on MMIO as well as on PCI. A guest's frequency requests reach the phone's scheduler when its kernel uses the schedutil governor</td></tr>
+            <tr><th>Isolation</th><td>none: Android can read all of a VM's memory, so protected VMs are not offered</td></tr>
+            <tr><th>Restart</th><td>a VM is rebuilt from scratch on reboot rather than reset in place</td></tr>
+            <tr><th>Inside the VM</th><td>a Linux guest shuts down, reboots and sleeps as usual. It sleeps by idling and refuses to take a CPU offline, because the module does not show it the call for that: XHEE carries a guest's "CPU off" out on the phone's own processor, and the phone restarts. A guest that is not Linux is not held back this way; with more than one CPU, do not suspend it to RAM or hibernate it</td></tr>
+        </table>
+        <p>The module is built for one exact kernel build. After a system update the kernel refuses to load it until a matching build is installed.</p>
+    </section>
+</div>
+
+<div class="i18n" data-lang="zh-CN">
+    <section>
+        <h2>原因</h2>
+        <p>在 XRING O1 手机上，CPU 的最高特权级由小米自己的虚拟机监控器 XHEE 占用，Android 内核运行在它的下一级。Linux KVM 需要这一级才能工作，所以它不会启动，手机上也就没有 <code>/dev/kvm</code>。</p>
+        <p>XHEE 能替 Android 运行虚拟机，但只能通过它自己的一组调用，而手机上没有任何程序使用这些调用。</p>
+    </section>
+    <section>
+        <h2>作用</h2>
+        <p>本模块创建 <code>/dev/kvm</code>，把 KVM 的请求转换成对 XHEE 的调用。虚拟机运行在芯片真正的硬件虚拟化之上，而 crosvm 以为自己在和 KVM 打交道。</p>
+        <table>
+            <tr><th>内存</th><td>虚拟机启动时被锁定在原位（手机有大页可用时使用大页），停止之前不能增减，也不能被回收。内存气球可以开启，但不会把内存还给手机</td></tr>
+            <tr><th>CPU</th><td>每台虚拟机最多 10 个；用满 10 个时，手机的每个核各运行一个。核够用时每个虚拟 CPU 独占一个：先用六个中核，再用两个超大核。开启 CPU 绑定后，虚拟机运行在 DroidVM 选定的核上（包括超大核），并被告知各核的性能。两个小核最后才使用：手机自己的设备中断落在它们上面。每个虚拟 CPU 以它所在核的速度运行</td></tr>
+            <tr><th>图形</th><td>简单帧缓冲和普通的 virtio-gpu 显示可用。OpenGL（VirGL）对任何客户机可用。Vulkan 以及建立在它之上的 OpenGL 3.2 需要在客户机里安装 DroidVM guest additions、DroidVM 的客户机 Mesa，以及随本模块源码提供的 Vulkan layer。Native Context 和 GfxStream 不可用：它们是为 Adreno 做的</td></tr>
+            <tr><th>空闲的虚拟机</th><td>每个虚拟 CPU 只占用一个核的百分之几。XHEE 不会告知客户机是否在等待，本模块根据处理器的活动计数器自行判断；无法这样判断的客户机则会一直占用它的核</td></tr>
+            <tr><th>性能计数器</th><td>打开 PMU 开关的虚拟机得到处理器自己的计数器：计数是精确的，采样可到每秒约 4000 次。这样的虚拟机在空闲时开销更大</td></tr>
+            <tr><th>设备</th><td>DroidVM 在 KVM 上提供给虚拟机的设备在这里都能用：磁盘、网络、声音、键盘和指针、运动传感器、电池、共享目录、USB 控制器。客户机不能选择由哪个 CPU 接收设备中断，本模块会选一个打扰代价小的。virtio 设备既可以走 PCI，也可以走 MMIO。客户机内核使用 schedutil 调速器时，它的频率请求会到达手机的调度器</td></tr>
+            <tr><th>隔离</th><td>没有：Android 可以读取虚拟机的全部内存，因此不提供受保护虚拟机</td></tr>
+            <tr><th>重启</th><td>虚拟机重启时是重新创建，而不是原地复位</td></tr>
+            <tr><th>虚拟机内</th><td>Linux 客户机可以照常关机、重启和睡眠。它只以空闲方式睡眠，并且拒绝把 CPU 下线，因为本模块不向它提供"关闭 CPU"的调用：XHEE 会把客户机的"关闭 CPU"执行到手机自己的处理器上，手机会重启。非 Linux 的客户机没有这层保护；CPU 多于一个时，不要让它挂起到内存（suspend-to-RAM）或休眠</td></tr>
+        </table>
+        <p>本模块只针对一个确切的内核版本构建。系统更新之后，在安装与之匹配的模块之前，内核会拒绝加载它。</p>
+    </section>
+</div>
+
+<div class="i18n" data-lang="zh-TW">
+    <section>
+        <h2>原因</h2>
+        <p>在 XRING O1 手機上，CPU 的最高特權級由小米自己的虛擬機器監視器 XHEE 佔用，Android 核心跑在它的下一級。Linux KVM 需要這一級才能運作，所以它不會啟動，手機上也就沒有 <code>/dev/kvm</code>。</p>
+        <p>XHEE 能替 Android 執行虛擬機器，但只能透過它自己的一組呼叫，而手機上沒有任何程式會用到這些呼叫。</p>
+    </section>
+    <section>
+        <h2>功能</h2>
+        <p>本模組建立 <code>/dev/kvm</code>，把 KVM 的請求轉成對 XHEE 的呼叫。虛擬機器跑在晶片真正的硬體虛擬化之上，而 crosvm 以為自己在跟 KVM 打交道。</p>
+        <table>
+            <tr><th>記憶體</th><td>虛擬機器啟動時被鎖在原處（手機有大頁可用時就用大頁），停止之前不能增減，也不會被回收。記憶體氣球可以開啟，但不會把記憶體還給手機</td></tr>
+            <tr><th>CPU</th><td>每台虛擬機器最多 10 個；用滿 10 個時，手機的每個核心各跑一個。核心夠用時每個虛擬 CPU 獨佔一個：先用六個中核，再用兩個超大核。開啟 CPU 綁定後，虛擬機器跑在 DroidVM 選定的核心上（包含超大核），並被告知各核心的效能。兩個小核最後才用：手機自己的裝置中斷落在它們上面。每個虛擬 CPU 以它所在核心的速度執行</td></tr>
+            <tr><th>繪圖</th><td>簡易影像緩衝區和一般的 virtio-gpu 顯示可用。OpenGL（VirGL）對任何客體都可用。Vulkan 以及建立在它之上的 OpenGL 3.2，需要客體裝有 DroidVM guest additions、DroidVM 的客體 Mesa，以及隨本模組原始碼提供的 Vulkan layer。Native Context 和 GfxStream 不可用：它們是為 Adreno 做的</td></tr>
+            <tr><th>閒置的虛擬機器</th><td>每個虛擬 CPU 只耗一個核心的百分之幾。XHEE 不會告知客體是否正在等待，本模組改以處理器的活動計數器自行判斷；無法這樣判斷的客體就會一直佔著它的核心</td></tr>
+            <tr><th>效能計數器</th><td>開啟 PMU 開關的虛擬機器會拿到處理器自己的計數器：計數是精確的，取樣可到每秒約 4000 次。這樣的虛擬機器閒置時開銷較大</td></tr>
+            <tr><th>裝置</th><td>DroidVM 在 KVM 上給虛擬機器的裝置在這裡都能用：磁碟、網路、音效、鍵盤與指標、動作感測器、電池、共用資料夾、USB 控制器。客體不能選擇由哪個 CPU 接收裝置中斷，本模組會挑一個打擾代價小的。virtio 裝置既可走 PCI，也可走 MMIO。客體核心使用 schedutil 調速器時，它的頻率請求會傳到手機的排程器</td></tr>
+            <tr><th>隔離</th><td>沒有：Android 可以讀取虛擬機器的全部記憶體，因此不提供受保護虛擬機器</td></tr>
+            <tr><th>重新啟動</th><td>虛擬機器重開時是整個重建，而不是原地重設</td></tr>
+            <tr><th>虛擬機器內</th><td>Linux 客體可以照常關機、重開和睡眠。它只以閒置的方式睡眠，並且拒絕把 CPU 下線，因為本模組不向它提供「關閉 CPU」的呼叫：XHEE 會把客體的「關閉 CPU」執行到手機自己的處理器上，手機就會重開。非 Linux 的客體沒有這層保護；CPU 多於一個時，不要讓它暫停到記憶體（suspend-to-RAM）或休眠</td></tr>
+        </table>
+        <p>本模組只針對一個確切的核心版本建置。系統更新之後，在裝上與之相符的模組之前，核心會拒絕載入它。</p>
+    </section>
+</div>
+
+</body>
+</html>
