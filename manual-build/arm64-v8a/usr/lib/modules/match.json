@@ -5,13 +5,15 @@
     "gunyah_kvcalloc": { "soc_vendor": ["qualcomm"] },
     "gh_unmovable": { "soc_vendor": ["qualcomm"] },
     "udmabuf": { "comment": "generic dma-buf provider/repair, nothing Gunyah about it: any SoC" },
-    "nproc_guard": { "comment": "no-reboot rescue for the per-uid RLIMIT_NPROC ucounts desync that wedges the app; loaded by the daemon with uid=<app uid>. Any SoC." }
+    "nproc_guard": { "comment": "no-reboot rescue for the per-uid RLIMIT_NPROC ucounts desync that wedges the app; loaded by the daemon with uid=<app uid>. Any SoC." },
+    "xhee2kvm": { "soc_model": ["O1"], "kernel_at_least": "6.6", "comment": "XRING O1 (dijun, violin, jinghu): the vendor hypervisor XHEE owns EL2 and Android has no /dev/kvm. This module provides one, translating KVM's ioctls into XHEE's own VM calls. android17-6.18/xhee2kvm.ko is built for the kernel of HyperOS 4.0.5 and checked against it; android15-6.6/xhee2kvm.ko is built from the common kernel and checked against the kernel of HyperOS 3.0.303 (6.6.118). Either asks XHEE one question when it is loaded and refuses to stay if that XHEE has no VM interface." }
   },
   "names": {
     "gunyah_host_share": "Gunyah Host Share",
     "gunyah_kvcalloc": "Gunyah kvcalloc Fix",
     "gh_unmovable": "GH Unmovable",
     "udmabuf": "Udmabuf Fix",
-    "nproc_guard": "NPROC Guard"
+    "nproc_guard": "NPROC Guard",
+    "xhee2kvm": "Xhee2KVM"
   }
 }
