@@ -83,7 +83,7 @@ comptime = [{ from = "dist/lbx-android-arm64", to = "liblbx.so" }]
 
 [[repos]]
 name = "pseudo-bridge-rs"
-url = "https://github.com/KusakabeShi/pseudo-bridge-rs"
+url = "https://github.com/Droid-VM/pseudo-bridge-rs"
 branch = "master"
 commit = "latest"
 dir = "pseudo-bridge-rs"
