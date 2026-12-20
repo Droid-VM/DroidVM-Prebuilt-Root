@@ -55,7 +55,7 @@ comptime = []
 
 [[repos]]
 name = "gvisor-vswitch"
-url = "https://github.com/HuJK/gvisor-vswitch"
+url = "https://github.com/Droid-VM/gvisor-vswitch"
 branch = "master"
 commit = "latest"
 dir = "gvisor-vswitch"
