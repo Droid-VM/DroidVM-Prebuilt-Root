@@ -43,9 +43,11 @@ unchanged push does almost no work and publishes nothing.
 
 | File | Compression | Consumed | Contents |
 |------|-------------|----------|----------|
-| `prebuilt-<arch>.tar.xz` | tar + xz (`org.tukaani:xz` on device) | first app run, extracted into the data dir | the whole `manual-build/<arch>/` tree (`usr/…`, `bin/…`) |
+| `prebuilt-<arch>.tar.xz` | tar + xz (`org.tukaani:xz` on device) | first app run, extracted into the data dir | `manual-build/<arch>/` (`usr/…`, `bin/…`), excluding `usr/share/droidvm/windows-drivers/` |
+| `prebuilt-<arch>.json` | — | first app run | sha256 manifest of `prebuilt-<arch>.tar.xz` |
+| `prebuilt-windows-drivers-<arch>.tar.xz` | tar + xz (`org.tukaani:xz` on device) | first app run (optional), extracted into the data dir | `manual-build/<arch>/usr/share/droidvm/windows-drivers/` |
+| `prebuilt-windows-drivers-<arch>.json` | — | first app run (optional) | sha256 manifest of `prebuilt-windows-drivers-<arch>.tar.xz` |
 | `prebuilt-<arch>-comptime.zip` | deflate zip (`java.util.zip` in Gradle) | Gradle build time, unzipped into the APK's `lib/<arch>/` | files that must be executable from `nativeLibraryDir` (currently `liblbx.so`) |
-| `prebuilt-<arch>.json` | — | first app run | sha256 manifest of the runtime tree |
 
 The tar is plain **USTAR** (no PAX/GNU extensions) so the on-device reader stays
 a tiny dependency-free ustar parser feeding `XZInputStream`. The build streams

@@ -36,6 +36,7 @@ AUTO_BUILD = ROOT / "auto-build"     # source repos (gitignored contents)
 MANUAL_BUILD = ROOT / "manual-build"  # runtime staging: committed usr/ + built bin/
 COMPTIME = ROOT / ".comptime"         # gitignored work dir for comptime staging
 COMPRESSION_LEVEL_ENV = "DROIDVM_PREBUILT_COMPRESSION_LEVEL"
+WINDOWS_DRIVERS_SUBPATH = "usr/share/droidvm/windows-drivers"
 
 
 def log(msg):
@@ -188,40 +189,7 @@ def build_repo(repo, arch, changed):
         place(path / d["from"], COMPTIME / arch / d["to"])
 
 
-def pack_arch(arch, out_dir, level):
-    stage = MANUAL_BUILD / arch
-    if not stage.is_dir():
-        die(f"runtime staging tree missing: {stage}")
-
-    # Executables in the staging tree are often committed as 0644; force +x on
-    # bin/ and usr/bin/ so they are runnable once extracted on-device.
-    for sub in ("bin", "usr/bin"):
-        d = stage / sub
-        if d.is_dir():
-            for f in d.iterdir():
-                if f.is_file():
-                    f.chmod(0o755)
-
-    json_path = out_dir / f"prebuilt-{arch}.json"
-    run([sys.executable, str(ROOT / "hash-gen.py"), str(stage), str(json_path)])
-
-    # runtime: plain USTAR tar (paths < 100 chars, no symlinks -> safe), piped to
-    # xz so compression can use all available CPU cores. USTAR keeps the
-    # on-device reader (org.tukaani:xz + a tiny ustar parser) dependency-free --
-    # no 7z container or native binary is needed in the APK.
-    # Normalize mtime/owner so identical content -> byte-identical archive; that
-    # lets the publish step's git diff skip a no-op republish on a cache hit.
-    def _norm(ti):
-        ti.mtime = 0
-        ti.uid = ti.gid = 0
-        ti.uname = ti.gname = ""
-        return ti
-
-    tar_path = out_dir / f"prebuilt-{arch}.tar.xz"
-    xz = shutil.which("xz")
-    if xz is None:
-        die("xz not found; install xz-utils for multi-threaded archive compression")
-
+def _pack_tar_xz(tar_path, xz, level, add_entries):
     # Stream the tar instead of materializing a large intermediate .tar. Write
     # to a temporary output so an interrupted/failed xz doesn't replace a good
     # existing artifact with a truncated one. -T0 lets xz select as many worker
@@ -238,8 +206,7 @@ def pack_arch(arch, out_dir, level):
                 with proc.stdin:
                     with tarfile.open(fileobj=proc.stdin, mode="w|",
                                       format=tarfile.USTAR_FORMAT) as tar:
-                        for entry in sorted(stage.iterdir()):
-                            tar.add(entry, arcname=entry.name, filter=_norm)
+                        add_entries(tar)
             except BaseException:
                 if proc.poll() is None:
                     proc.kill()
@@ -251,6 +218,87 @@ def pack_arch(arch, out_dir, level):
     except BaseException:
         tmp_path.unlink(missing_ok=True)
         raise
+
+
+def pack_arch(arch, out_dir, level):
+    stage = MANUAL_BUILD / arch
+    if not stage.is_dir():
+        die(f"runtime staging tree missing: {stage}")
+
+    # Executables in the staging tree are often committed as 0644; force +x on
+    # bin/ and usr/bin/ so they are runnable once extracted on-device.
+    for sub in ("bin", "usr/bin"):
+        d = stage / sub
+        if d.is_dir():
+            for f in d.iterdir():
+                if f.is_file():
+                    f.chmod(0o755)
+
+    xz = shutil.which("xz")
+    if xz is None:
+        die("xz not found; install xz-utils for multi-threaded archive compression")
+
+    # runtime: plain USTAR tar (paths < 100 chars, no symlinks -> safe), piped to
+    # xz so compression can use all available CPU cores. USTAR keeps the
+    # on-device reader (org.tukaani:xz + a tiny ustar parser) dependency-free --
+    # no 7z container or native binary is needed in the APK.
+    # Normalize mtime/owner so identical content -> byte-identical archive; that
+    # lets the publish step's git diff skip a no-op republish on a cache hit.
+    def _norm(ti):
+        ti.mtime = 0
+        ti.uid = ti.gid = 0
+        ti.uname = ti.gname = ""
+        return ti
+
+    def _norm_excluding_windows_drivers(ti):
+        name = ti.name.lstrip("./")
+        if name == WINDOWS_DRIVERS_SUBPATH or name.startswith(WINDOWS_DRIVERS_SUBPATH + "/"):
+            return None
+        return _norm(ti)
+
+    json_path = out_dir / f"prebuilt-{arch}.json"
+    run([
+        sys.executable,
+        str(ROOT / "hash-gen.py"),
+        "--exclude-prefix",
+        WINDOWS_DRIVERS_SUBPATH,
+        str(stage),
+        str(json_path),
+    ])
+
+    tar_path = out_dir / f"prebuilt-{arch}.tar.xz"
+
+    def _add_runtime(tar):
+        for entry in sorted(stage.iterdir()):
+            tar.add(entry, arcname=entry.name, filter=_norm_excluding_windows_drivers)
+
+    _pack_tar_xz(tar_path, xz, level, _add_runtime)
+
+    # Split optional Windows driver pack into its own archive + manifest so each
+    # file stays well under GitHub's 100 MB push limit and can be verified or
+    # updated independently while extracting to the same data-dir subpath.
+    win_stage = stage / WINDOWS_DRIVERS_SUBPATH
+    win_tar_path = out_dir / f"prebuilt-windows-drivers-{arch}.tar.xz"
+    win_json_path = out_dir / f"prebuilt-windows-drivers-{arch}.json"
+    if is_nonempty_dir(win_stage):
+        run([
+            sys.executable,
+            str(ROOT / "hash-gen.py"),
+            "--source",
+            "prebuilt-windows-drivers",
+            "--include-prefix",
+            WINDOWS_DRIVERS_SUBPATH,
+            str(stage),
+            str(win_json_path),
+        ])
+
+        def _add_windows_drivers(tar):
+            tar.add(win_stage, arcname=WINDOWS_DRIVERS_SUBPATH, filter=_norm)
+
+        _pack_tar_xz(win_tar_path, xz, level, _add_windows_drivers)
+    else:
+        win_tar_path.unlink(missing_ok=True)
+        win_json_path.unlink(missing_ok=True)
 
     # comptime: plain deflate zip, unpacked by Gradle (java.util.zip) at build
     # time. Fixed date_time + mode keeps it reproducible like the tar above.
