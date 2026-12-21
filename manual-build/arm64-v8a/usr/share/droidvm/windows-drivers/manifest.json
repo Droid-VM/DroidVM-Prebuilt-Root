@@ -1,0 +1,132 @@
+{
+  "arch": "arm64",
+  "source": "Droid-VM/gunyah-guest-drivers-windows",
+  "commit": "a8f5abd7a32a3e3943bbe7a4d545fe0f9c1a7441",
+  "cert": "DroidVM_Test.cer",
+  "driversDir": "drivers",
+  "testSigning": true,
+  "realTimeIsUniversal": true,
+  "drivers": [
+    {
+      "id": "viostor",
+      "path": "drivers/viostor",
+      "inf": "viostor.inf",
+      "name": "VirtIO Block (viostor)",
+      "essential": true
+    },
+    {
+      "id": "vioscsi",
+      "path": "drivers/vioscsi",
+      "inf": "vioscsi.inf",
+      "name": "VirtIO SCSI (vioscsi)",
+      "essential": true
+    },
+    {
+      "id": "NetKVM",
+      "path": "drivers/NetKVM",
+      "inf": "netkvm.inf",
+      "name": "VirtIO Network (NetKVM)",
+      "essential": true
+    },
+    {
+      "id": "vioinput",
+      "path": "drivers/vioinput",
+      "inf": "vioinput.inf",
+      "name": "VirtIO Input (vioinput)",
+      "essential": true
+    },
+    {
+      "id": "viosnd",
+      "path": "drivers/viosnd",
+      "inf": "viosnd.inf",
+      "name": "VirtIO Sound (viosnd)",
+      "essential": true
+    },
+    {
+      "id": "viofs",
+      "path": "drivers/viofs",
+      "inf": "viofs.inf",
+      "name": "VirtIO FS (viofs)",
+      "essential": true
+    },
+    {
+      "id": "vioserial",
+      "path": "drivers/vioserial",
+      "inf": "vioser.inf",
+      "name": "VirtIO Serial (vioserial)",
+      "essential": true
+    },
+    {
+      "id": "viosock",
+      "path": "drivers/viosock",
+      "inf": "viosock.inf",
+      "name": "VirtIO Socket (viosock)",
+      "essential": true
+    },
+    {
+      "id": "viorng",
+      "path": "drivers/viorng",
+      "inf": "viorng.inf",
+      "name": "VirtIO RNG (viorng)",
+      "essential": true
+    },
+    {
+      "id": "rdmapool",
+      "path": "drivers/rdmapool",
+      "inf": "rdmapool.inf",
+      "name": "Gunyah RDMA Pool (rdmapool)",
+      "essential": true
+    },
+    {
+      "id": "pvmpower",
+      "path": "drivers/pvmpower",
+      "inf": "pvmpower.inf",
+      "name": "Gunyah Power (pvmpower)",
+      "rootDevice": "ROOT\\PVMPOWER",
+      "essential": true
+    },
+    {
+      "id": "droidvm-thermal",
+      "path": "drivers/droidvm-thermal",
+      "inf": "droidvm_thermal.inf",
+      "name": "DroidVM Thermal (droidvm-thermal)",
+      "rootDevice": "ROOT\\DROIDVM_THERMAL",
+      "essential": true
+    },
+    {
+      "id": "pvpanic",
+      "path": "drivers/pvpanic",
+      "inf": "pvpanic.inf",
+      "name": "VirtIO Panic (pvpanic)",
+      "essential": true
+    },
+    {
+      "id": "droidvm-null",
+      "path": "drivers/droidvm-null",
+      "inf": "droidvm_null.inf",
+      "name": "DroidVM Null Device (droidvm-null)",
+      "essential": true
+    },
+    {
+      "id": "virtio-gpu",
+      "path": "drivers/virtio-gpu",
+      "inf": "virtio_wddm_rs.inf",
+      "name": "VirtIO GPU 3D (D3D11/D3D12/Vulkan/OpenGL)",
+      "cert": "DroidVM_GPU_Test.cer",
+      "essential": true
+    }
+  ],
+  "certs": [
+    "DroidVM_Test.cer",
+    "DroidVM_GPU_Test.cer"
+  ],
+  "gpuSource": "Droid-VM/win3d",
+  "gpuCommits": {
+    "win3d": "0620858",
+    "virtio-drivers-windows-rs": "c7b1209",
+    "virtio-d3d11": "e9221bc",
+    "virtio-d3d12": "77989c0",
+    "mesa": "948348eea23",
+    "vkd3d-proton": "0dd4743a"
+  }
+}

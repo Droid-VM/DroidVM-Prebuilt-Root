@@ -1,0 +1,8 @@
+{
+  "file_format_version": "1.0.1",
+  "ICD": {
+    "library_path": ".\\vulkan_freedreno.dll",
+    "library_arch": "64",
+    "api_version": "1.4.358"
+  }
+}

@@ -1,0 +1,145 @@
+;
+; Copyright (C) 2026 DroidVM / anonymix007
+;
+; virtio_wddm_rs.inf - VirtIO GPU 3D WDDM driver (ARM64 + ARM64EC + x86 WOW64)
+; Includes D3D11 (DXVK), D3D12 (vkd3d-proton), Vulkan (Turnip + Loader), OpenGL (WGL).
+;
+
+[Version]
+Signature="$Windows NT$"
+Class=Display
+ClassGUID={4d36e968-e325-11ce-bfc1-08002be10318}
+Provider=%ManufacturerName%
+DriverVer=12/21/2026,20.15.1.1300
+CatalogFile=virtio_wddm_rs.cat
+PnpLockdown=1
+
+[DestinationDirs]
+VirtioGpu_Files.Driver = 13
+VirtioGpu_Files.Usermode = 13
+
+[SourceDisksNames]
+1 = %DiskId1%,,,""
+
+[SourceDisksFiles]
+virtio_wddm_rs.sys = 1,,
+dx11um_virtio.dll = 1,,
+dx11um_virtio_arm64.dll = 1,,
+dx11um_virtio_arm64ec.dll = 1,,
+dx11um_virtio_x86.dll = 1,,
+dx12um_virtio.dll = 1,,
+dx12um_virtio_arm64.dll = 1,,
+dx12um_virtio_arm64ec.dll = 1,,
+dx12um_virtio_x86.dll = 1,,
+vulkan_freedreno.dll = 1,,
+vulkan_freedreno_arm64.dll = 1,,
+vulkan_freedreno_arm64ec.dll = 1,,
+vulkan_freedreno_x86.dll = 1,,
+droidvm_vulkan.dll = 1,,
+droidvm_vulkan_arm64.dll = 1,,
+droidvm_vulkan_arm64ec.dll = 1,,
+droidvm_vulkan_x86.dll = 1,,
+droidvm_opengl.dll = 1,,
+droidvm_opengl_arm64.dll = 1,,
+droidvm_opengl_arm64ec.dll = 1,,
+droidvm_opengl_x86.dll = 1,,
+freedreno_icd.arm64x.json = 1,,
+freedreno_icd.x86.json = 1,,
+
+[Manufacturer]
+%ManufacturerName%=Standard,NTarm64.10.0...16299
+
+[Standard.NTarm64.10.0...16299]
+%VirtioGpu.DeviceDesc% = VirtioGpu_Inst, PCI\VEN_1AF4&DEV_1050&SUBSYS_10501AF4&REV_01
+%VirtioGpu.DeviceDesc% = VirtioGpu_Inst, PCI\VEN_1AF4&DEV_1050&SUBSYS_11001AF4&REV_01
+
+[VirtioGpu_Files.Driver]
+virtio_wddm_rs.sys,,,2
+
+[VirtioGpu_Files.Usermode]
+dx11um_virtio.dll,,,0
+dx11um_virtio_arm64.dll,,,0
+dx11um_virtio_arm64ec.dll,,,0
+dx11um_virtio_x86.dll,,,0
+dx12um_virtio.dll,,,0
+dx12um_virtio_arm64.dll,,,0
+dx12um_virtio_arm64ec.dll,,,0
+dx12um_virtio_x86.dll,,,0
+vulkan_freedreno.dll,,,0
+vulkan_freedreno_arm64.dll,,,0
+vulkan_freedreno_arm64ec.dll,,,0
+vulkan_freedreno_x86.dll,,,0
+droidvm_vulkan.dll,,,0
+droidvm_vulkan_arm64.dll,,,0
+droidvm_vulkan_arm64ec.dll,,,0
+droidvm_vulkan_x86.dll,,,0
+droidvm_opengl.dll,,,0
+droidvm_opengl_arm64.dll,,,0
+droidvm_opengl_arm64ec.dll,,,0
+droidvm_opengl_x86.dll,,,0
+freedreno_icd.arm64x.json,,,0
+freedreno_icd.x86.json,,,0
+
+[VirtioGpu_Inst]
+Include=msdv.inf
+FeatureScore=F9
+CopyFiles=VirtioGpu_Files.Driver, VirtioGpu_Files.Usermode
+AddReg=VirtioGpu_DeviceSettings
+
+[VirtioGpu_Inst.Services]
+AddService = VirtioGpu,0x00000002,VirtioGpu_Service_Inst, VirtioGpu_EventLog_Inst
+
+[VirtioGpu_Inst.HW]
+AddReg = VirtioGpu_PCI_MSIX
+
+[VirtioGpu_Service_Inst]
+ServiceType = %SERVICE_KERNEL_DRIVER%
+StartType = %SERVICE_DEMAND_START%
+ErrorControl = %SERVICE_ERROR_IGNORE%
+ServiceBinary = %13%\virtio_wddm_rs.sys
+
+[VirtioGpu_EventLog_Inst]
+AddReg = VirtioGpu_EventLog_Inst.AddReg
+
+[VirtioGpu_EventLog_Inst.AddReg]
+HKR,,EventMessageFile,%REG_EXPAND_SZ%,"%%SystemRoot%%\System32\IoLogMsg.dll"
+HKR,,TypesSupported,%REG_DWORD%,7
+
+[VirtioGpu_DeviceSettings]
+HKR,, UserModeDriverName, %REG_MULTI_SZ%, <>,%13%\dx11um_virtio.dll,%13%\dx11um_virtio.dll,%13%\dx12um_virtio.dll
+HKR,, UserModeDriverNameWow, %REG_MULTI_SZ%, <>,%13%\dx11um_virtio_x86.dll,%13%\dx11um_virtio_x86.dll,%13%\dx12um_virtio_x86.dll
+HKR,, VulkanDriverName, %REG_SZ%, "%13%\freedreno_icd.arm64x.json"
+HKR,, VulkanDriverNameWow, %REG_SZ%, "%13%\freedreno_icd.x86.json"
+HKR,, OpenGLDriverName, %REG_SZ%, "%13%\droidvm_opengl.dll"
+HKR,, OpenGLDriverNameWow, %REG_SZ%, "%13%\droidvm_opengl_x86.dll"
+HKR,, OpenGLVersion, %REG_DWORD%, 2
+HKR,, OpenGLFlags, %REG_DWORD%, 1
+HKR,, OpenGLVersionWow, %REG_DWORD%, 2
+HKR,, OpenGLFlagsWow, %REG_DWORD%, 1
+HKR,, D3D12Enable, %REG_DWORD%, 1
+HKR,, D3D12FeatureLevelOverride, %REG_DWORD%, 0
+
+[VirtioGpu_PCI_MSIX]
+HKR, "Interrupt Management",, 0x00000010
+HKR, "Interrupt Management\MessageSignaledInterruptProperties",, 0x00000010
+HKR, "Interrupt Management\MessageSignaledInterruptProperties", MSISupported, 0x00010001, 0
+HKR, "Interrupt Management\MessageSignaledInterruptProperties", MessageNumberLimit, 0x00010001, 4
+
+[Strings]
+DiskId1 = "VirtIO GPU controller Installation Disk"
+VirtioGpu.DeviceDesc = "VirtIO GPU 3D controller"
+ManufacturerName = "DroidVM"
+SERVICE_BOOT_START = 0x0
+SERVICE_SYSTEM_START = 0x1
+SERVICE_AUTO_START = 0x2
+SERVICE_DEMAND_START = 0x3
+SERVICE_DISABLED = 0x4
+SERVICE_KERNEL_DRIVER = 0x1
+SERVICE_ERROR_IGNORE = 0x0
+SERVICE_ERROR_NORMAL = 0x1
+SERVICE_ERROR_SEVERE = 0x2
+SERVICE_ERROR_CRITICAL = 0x3
+REG_SZ        = 0x00000000
+REG_MULTI_SZ  = 0x00010000
+REG_EXPAND_SZ = 0x00020000
+REG_DWORD     = 0x00010001
