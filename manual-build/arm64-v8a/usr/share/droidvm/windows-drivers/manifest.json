@@ -54,7 +54,8 @@
       "path": "drivers/vioserial",
       "inf": "vioser.inf",
       "name": "VirtIO Serial (vioserial)",
-      "essential": true
+      "essential": true,
+      "cert": "DroidVM_VirtIO_Test.cer"
     },
     {
       "id": "viosock",
@@ -118,7 +119,8 @@
   ],
   "certs": [
     "DroidVM_Test.cer",
-    "DroidVM_GPU_Test.cer"
+    "DroidVM_GPU_Test.cer",
+    "DroidVM_VirtIO_Test.cer"
   ],
   "gpuSource": "Droid-VM/win3d",
   "gpuCommits": {
